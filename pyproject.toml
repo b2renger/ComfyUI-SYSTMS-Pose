@@ -1,13 +1,16 @@
 [project]
-name = "ComfyUI-SYSTMS-Pose"
+name = "systms-pose"
 description = "Modular Sapiens2 facial pose rig, keypose interpolation, phoneme-accurate voice lipsync, ambient face life, camera motion, audio-reactive drivers, and 3D head motion nodes for ComfyUI."
 version = "0.2.0"
 license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.9"
 dependencies = ["numpy", "pillow", "opencv-python", "onnxruntime", "huggingface-hub"]
 
 [project.urls]
 Repository = "https://github.com/systms-ai/ComfyUI-SYSTMS-Pose"
 
 [tool.comfy]
-PublisherId = "systms"
+PublisherId = "systms-ai"
 DisplayName = "SYSTMS-POSE"
+Icon = ""

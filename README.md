@@ -56,6 +56,10 @@ All three-panel video examples below were generated from a single still portrait
 
 ## Installation
 
+**ComfyUI Manager** — search for "SYSTMS-POSE" and click Install.
+
+**Manual (git)** — clone into your ComfyUI `custom_nodes` folder:
+
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/systms-ai/ComfyUI-SYSTMS-Pose.git

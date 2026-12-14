@@ -1,0 +1,9 @@
+# Kept in git, left out of the Comfy Registry package (same syntax as .gitignore).
+
+# Demo pictures for the README (about 21 MB)
+assets/
+
+# Development only
+tests/
+.github/
+.claude/
