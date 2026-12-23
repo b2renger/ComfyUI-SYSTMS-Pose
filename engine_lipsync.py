@@ -84,6 +84,12 @@ _STYLE_SHAPE_SCALE: dict[str, tuple[float, float]] = {
 ONNX_REPO_ID = "onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX"
 ONNX_MODEL_FILE = "onnx/model_int8.onnx"
 ONNX_VOCAB_FILE = "vocab.json"
+# Portable fork (b2renger/ComfyUI-SYSTMS-Pose): the model lives in ComfyUI's
+# models folder, models/wav2vec2/wav2vec2-lv-60-espeak-cv-ft-ONNX/ (a `wav2vec2`
+# entry of extra_model_paths.yaml first), and is downloaded THERE when missing.
+# Upstream downloads into the user's Hugging Face cache, which on a portable
+# install is off the install (and on C: on Windows).
+ONNX_LOCAL_DIRNAME = "wav2vec2-lv-60-espeak-cv-ft-ONNX"
 
 # 13 Preston Blair + Tongue visemes (index 0 = REST)
 VISEMES: tuple[str, ...] = (
@@ -228,6 +234,43 @@ def ipa_to_viseme(token: str) -> tuple[str, str | None]:
     return "EH", None
 
 
+def _onnx_model_roots() -> list[str]:
+    """Folders that may hold ONNX_LOCAL_DIRNAME: extra_model_paths.yaml's `wav2vec2`
+    entries, then <ComfyUI>/models/wav2vec2. Empty outside ComfyUI."""
+    try:
+        import folder_paths  # type: ignore
+    except Exception:
+        return []
+    roots: list[str] = []
+    try:
+        roots.extend(folder_paths.get_folder_paths("wav2vec2"))
+    except Exception:
+        pass
+    roots.append(os.path.join(folder_paths.models_dir, "wav2vec2"))
+    seen: list[str] = []
+    for r in roots:
+        if r not in seen:
+            seen.append(r)
+    return seen
+
+
+def _onnx_model_files(hf_hub_download: Any) -> tuple[str, str]:
+    """(vocab.json, model_int8.onnx) from the models folder, downloaded there if missing."""
+    roots = _onnx_model_roots()
+    if not roots:  # outside ComfyUI (the tests): upstream's cache download
+        return hf_hub_download(ONNX_REPO_ID, ONNX_VOCAB_FILE), hf_hub_download(ONNX_REPO_ID, ONNX_MODEL_FILE)
+    for root in roots:
+        d = os.path.join(root, ONNX_LOCAL_DIRNAME)
+        vocab = os.path.join(d, ONNX_VOCAB_FILE)
+        model = os.path.join(d, *ONNX_MODEL_FILE.split("/"))
+        if os.path.isfile(vocab) and os.path.isfile(model):
+            return vocab, model
+    d = os.path.join(roots[0], ONNX_LOCAL_DIRNAME)
+    os.makedirs(d, exist_ok=True)
+    return (hf_hub_download(ONNX_REPO_ID, ONNX_VOCAB_FILE, local_dir=d),
+            hf_hub_download(ONNX_REPO_ID, ONNX_MODEL_FILE, local_dir=d))
+
+
 def _load_onnx_phoneme_model() -> tuple[Any, dict[int, str], int]:
     """Lazy-load cached ONNX wav2vec2 IPA phoneme recognizer (CPU, 0 VRAM)."""
     if "sess" in _ONNX_CACHE:
@@ -249,8 +292,7 @@ def _load_onnx_phoneme_model() -> tuple[Any, dict[int, str], int]:
         ) from exc
 
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    vocab_path = hf_hub_download(ONNX_REPO_ID, ONNX_VOCAB_FILE)
-    model_path = hf_hub_download(ONNX_REPO_ID, ONNX_MODEL_FILE)
+    vocab_path, model_path = _onnx_model_files(hf_hub_download)
 
     with open(vocab_path, "r", encoding="utf-8") as fh:
         vocab = json.load(fh)

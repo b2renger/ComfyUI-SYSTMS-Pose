@@ -6,6 +6,22 @@ Built on ComfyUI's V3 / Nodes 2.0 schema — secondary parameters are tucked und
 
 ---
 
+## Why this fork
+
+This is [b2renger](https://github.com/b2renger)'s fork of [systms-ai/ComfyUI-SYSTMS-Pose](https://github.com/systms-ai/ComfyUI-SYSTMS-Pose), made for one reason: to run the pack on a **portable ComfyUI**, the Windows portable build (`python_embeded`) kept on a removable drive that moves between machines and mounts under any drive letter. Such an install must work as found on a new machine: nothing to compile or install there, **nothing written outside the ComfyUI folder** (no cache in the user's profile, nothing on C:), no absolute path stored anywhere.
+
+| Change | Why | Drop it when |
+|---|---|---|
+| **Voice Lipsync's Wav2Vec2 model is read from `models/wav2vec2/wav2vec2-lv-60-espeak-cv-ft-ONNX/`** (`vocab.json` and `onnx/model_int8.onnx`; a `wav2vec2` entry of `extra_model_paths.yaml` is tried first) and, when missing, downloaded there (`hf_hub_download(..., local_dir=...)`). Outside ComfyUI (the tests) nothing changes. One function, `_onnx_model_files` in `engine_lipsync.py`. | Upstream calls `hf_hub_download` with no folder, so the 318 MB model goes to the user's Hugging Face cache (`%USERPROFILE%\.cache\huggingface` on Windows): off a portable install, downloaded again on every machine, and invisible to ComfyUI's model paths and to model audits. | Upstream reads the model from ComfyUI's models folder (or downloads it there). |
+
+Not changed: every node, input, default and output; the `acoustic_formant` engine; the tests (29 pass).
+
+**When to drop this fork.** As soon as upstream (or ComfyUI, in a stable release) offers a clean, portable, official way to do the same, and it works on the portable build, we switch to it and drop the fork. [ComfyQ](https://github.com/b2renger/ComfyQ) checks this every night: `tools/maintenance/fork_watch.cjs` searches upstream's `engine_lipsync.py` for a models-folder or `local_dir` download, and lists the upstream commits not merged here.
+
+**Keeping in step with upstream:** `git remote add upstream https://github.com/systms-ai/ComfyUI-SYSTMS-Pose` (once), then `git fetch upstream && git merge upstream/main`. The change is one function in one file, so merges stay simple. Licence: MIT, like the pack.
+
+---
+
 ## Examples
 
 All three-panel video examples below were generated from a single still portrait using `ComfyUI-SYSTMS-Pose` + **Wan 2.2 Fun VACE** (left: Sapiens2 pose dots, middle: alignment overlay, right: generated output).
